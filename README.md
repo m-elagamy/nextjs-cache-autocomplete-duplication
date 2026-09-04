@@ -58,6 +58,29 @@ But TypeScript's auto-import index still indexes `node_modules/next/cache.d.ts` 
 exporting those names, so both are offered under the specifier `next/cache` — two identical
 entries per export.
 
+## Comparing candidate fixes
+
+```bash
+node verify-fix-tradeoff.js
+```
+
+`verify-fix-tradeoff.js` measures three variants of the generated declaration against the same
+project — what Next.js emits today, the module-augmentation approach, and augmentation with the
+catch-all `cacheLife(profile: string)` overload removed from the package types — and reports both
+the completion count and whether an unknown profile name is still rejected:
+
+```
+variant                       revalidateTag  "minutes"   "bogus-profile"
+-------------------------------------------------------------------------
+ambient (Next.js today)       2 (dup)        accepted    rejected
+augmentation                  1              accepted    ACCEPTED
+augmentation + no catch-all   1              accepted    rejected
+```
+
+The middle row is the trade-off: turning the declaration into an augmentation removes the
+duplication but lets the catch-all overload merge back in, so unknown profile names stop being
+errors. Variants are supplied as in-memory snapshots; no files are modified.
+
 ## Versions
 
 `next` 16.3.4 · `typescript` 5.9.3 · `react` 19.2.8 · Node 24.12.0 · Windows 11
