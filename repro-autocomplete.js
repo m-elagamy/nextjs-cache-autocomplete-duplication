@@ -22,7 +22,7 @@ const NL = '\n'
 
 const tsPath = path.join(PROJECT, 'node_modules/typescript/lib/typescript.js')
 if (!fs.existsSync(tsPath)) {
-  console.error('typescript not found - run `npm install` first.')
+  console.error('typescript not found - run `pnpm install` first.')
   process.exit(1)
 }
 const ts = require(tsPath)
@@ -124,7 +124,7 @@ const nextVersion = require(path.join(PROJECT, 'node_modules/next/package.json')
 console.log(`next ${nextVersion} / typescript ${ts.version} / node ${process.version}`)
 console.log(`.next/types/cache-life.d.ts present: ${builtArtifactExists}`)
 if (!builtArtifactExists) {
-  console.error(NL + 'Run `npm run build` (or `npx next typegen`) first, then re-run this script.')
+  console.error(NL + 'Run `pnpm run build` (or `npx next typegen`) first, then re-run this script.')
   process.exit(1)
 }
 

@@ -1,36 +1,63 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Duplicated `next/cache` autocomplete completions
 
-## Getting Started
+Minimal reproduction: after `next build` (or `next dev`, or `next typegen`), every `next/cache`
+export is offered **twice** in editor autocomplete, with both entries labelled identically as
+`Add import from "next/cache"`.
 
-First, run the development server:
+## Reproduce
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+pnpm install
+pnpm run build
+node repro-autocomplete.js
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Expected output:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```
+  export              before build   after build
+  ------------------------------------------------
+  revalidatePath      1             2   <-- DUPLICATED
+  revalidateTag       1             2   <-- DUPLICATED
+  ...
+FAIL: 10/10 `next/cache` exports gained a duplicate completion after the build.
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The script exits `1` when duplicates are present.
 
-## Learn More
+To see it in an editor instead, open any file after building and type `revalidatePath`.
 
-To learn more about Next.js, take a look at the following resources:
+## What the script does
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+No IDE required. `repro-autocomplete.js` drives the same TypeScript `LanguageService` API that
+`tsserver` — and therefore VS Code IntelliSense — uses, against this project's own `tsconfig.json`
+and `node_modules`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+It requests completions on a bare identifier with `includeCompletionsForModuleExports: true`
+(the flag the editor sends for auto-import suggestions), resolves each entry to the import it
+would insert, and runs the whole thing **twice**: once with `.next/types/cache-life.d.ts` in the
+program and once without. That isolates the cause rather than just observing the symptom.
 
-## Deploy on Vercel
+The probe file it completes against lives in memory only and is never written to disk.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Cause
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`.next/types/cache-life.d.ts` has no top-level `import` or `export`, so it is a *script*, not a
+module. Its `declare module 'next/cache' { … }` is therefore a standalone **ambient module
+declaration** rather than a module augmentation: it shadows `node_modules/next/cache.d.ts` instead
+of merging with it, which is why it must re-export every other `next/cache` member.
+
+Ambient declarations win module resolution:
+
+```
+before build:  "next/cache" -> node_modules/next/cache.d.ts
+after build:   "next/cache" -> .next/types/cache-life.d.ts   (package types shadowed)
+```
+
+But TypeScript's auto-import index still indexes `node_modules/next/cache.d.ts` as a module
+exporting those names, so both are offered under the specifier `next/cache` — two identical
+entries per export.
+
+## Versions
+
+`next` 16.3.4 · `typescript` 5.9.3 · `react` 19.2.8 · Node 24.12.0 · Windows 11

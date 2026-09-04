@@ -28,8 +28,8 @@ https://github.com/m-elagamy/nextjs-cache-autocomplete-duplication
 ```bash
 git clone https://github.com/m-elagamy/nextjs-cache-autocomplete-duplication.git
 cd nextjs-cache-autocomplete-duplication
-npm install
-npm run build
+pnpm install
+pnpm run build
 node repro-autocomplete.js
 ```
 

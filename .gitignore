@@ -39,3 +39,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local issue-writing notes, not part of the reproduction
+ISSUE-DRAFT.md
+ISSUE-FORM.md
