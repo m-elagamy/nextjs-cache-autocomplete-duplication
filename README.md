@@ -84,3 +84,8 @@ errors. Variants are supplied as in-memory snapshots; no files are modified.
 ## Versions
 
 `next` 16.3.4 · `typescript` 5.9.3 · `react` 19.2.8 · Node 24.12.0 · Windows 11
+
+## Resolution
+
+- **Upstream Issue:** [vercel/next.js#98251](https://github.com/vercel/next.js/issues/98251)
+- **Merged Fix:** [vercel/next.js#98252](https://github.com/vercel/next.js/pull/98252) (`next/cache`)
